@@ -1,6 +1,6 @@
 ---
 description: "Ràng buộc demo kiến trúc phần mềm: Không workaround, dùng công cụ thật, quy mô vừa đủ bao quát core architecture"
-globs: ["**/*"]
+globs: "**/*"
 ---
 
 # Ràng Buộc Demo Kiến Trúc Phần Mềm (HCMUS)
