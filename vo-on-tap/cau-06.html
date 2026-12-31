@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Câu 6 — Micro-Frontends: Chất lượng, Logical View, Kết hợp &amp; Giao tiếp</title>
+  <link rel="stylesheet" href="notebook.css" />
+</head>
+<body>
+  <main class="notebook-page">
+    <div class="top-nav">
+      <a href="index.html">&larr; Về Mục lục Vở</a>
+      <span class="badge">Mã bản in: Q06</span>
+      <span>Chủ đề: Micro-Frontends</span>
+    </div>
+
+    <h1>Câu 6: Micro-Frontends — Đặc tính chất lượng, Logical View, Kết hợp &amp; Giao tiếp UI</h1>
+
+    <div class="question-box">
+      <strong>Đề bài gốc:</strong><br />
+      Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc Micro-Frontends trong bài thực hành.
+      Giải thích phương pháp kiểm tra các đặc tính chất lượng này.
+      Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc Micro-Frontends trong bài thực hành.
+      Giải thích cách kết hợp các giao diện trong sơ đồ.
+      Giải thích cách giao tiếp giữa các giao diện trong sơ đồ.<br />
+      <em>(Nộp kèm bản in: giao diện của một số Micro-Frontend, và một số giao diện tổng hợp của toàn hệ thống.)</em>
+    </div>
+
+    <div class="tip-box">
+      <strong>Ví dụ trục chính cực dễ nhớ (Fruit Store trong repo):</strong>
+      Hệ thống gồm <strong>3 ứng dụng React độc lập</strong> (Turborepo + Webpack 5 Module Federation):
+      <ul>
+        <li><code>main</code> (<code>:9001</code>): <strong>Host App Shell</strong> (khung sườn: Header, menu, nạp các remote).</li>
+        <li><code>products</code> (<code>:9002</code>): <strong>Remote Danh mục</strong> (danh sách &amp; thẻ sản phẩm trái cây).</li>
+        <li><code>cart</code> (<code>:9003</code>): <strong>Remote Giỏ hàng</strong> (giỏ hàng, thanh toán, Zustand Store).</li>
+      </ul>
+    </div>
+
+    <h2>1. Các đặc tính chất lượng mong muốn đạt được (kèm Trade-offs)</h2>
+    <ul>
+      <li><strong>Independent Deployment &amp; Team Autonomy (Triển khai độc lập &amp; Tự chủ đội ngũ):</strong> Nhóm làm <code>products</code> sửa giá hoặc giao diện sản phẩm rồi deploy riêng <code>products</code> mà không cần build lại <code>main</code> hay <code>cart</code>.</li>
+      <li><strong>Fault Isolation (Cô lập lỗi giao diện):</strong> Nếu server của <code>cart</code> bị chết, khung <code>main</code> và danh sách <code>products</code> vẫn hiển thị bình thường nhờ <code>ErrorBoundary</code> bắt lỗi cục bộ (không bị trắng toàn trang).</li>
+      <li><strong>Maintainability &amp; Scalability (theo team):</strong> Chia nhỏ một Frontend khổng lồ (Monolith) thành nhiều ứng dụng nhỏ theo nghiệp vụ, giảm xung đột code khi nhiều nhóm cùng làm.</li>
+      <li><strong>Runtime Composition &amp; Shared Dependencies:</strong> Ghép giao diện ngay trên trình duyệt lúc chạy (qua <code>remoteEntry.js</code>), đồng thời chia sẻ chung <strong>1 bản React duy nhất</strong> (<code>singleton: true</code>) để tránh tải trùng thư viện nặng.</li>
+    </ul>
+
+    <div class="note-box">
+      <strong>Đánh đổi (Trade-offs):</strong> Cấu hình phức tạp hơn (Webpack, CORS), dễ lệch phong cách thiết kế/CSS nếu không có Design System chung, tải thêm các request lấy JS từ nhiều origin ban đầu, và cần kiểm soát cẩn thận phiên bản thư viện dùng chung.
+    </div>
+
+    <h2>2. Phương pháp kiểm tra các đặc tính chất lượng</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Đặc tính</th>
+          <th>Cách kiểm tra thực tế</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Fault Isolation</strong><br />(Cô lập lỗi UI)</td>
+          <td>Tắt riêng server <code>products</code> (<code>:9002</code>) hoặc <code>cart</code> (<code>:9003</code>), tải lại trang <code>main</code> (<code>:9001</code>) &rarr; xác nhận khung App Shell vẫn sống và hiển thị thông báo lỗi cục bộ thay vì trắng trang.</td>
+        </tr>
+        <tr>
+          <td><strong>Runtime Composition &amp; Singleton</strong></td>
+          <td>Mở Chrome DevTools &rarr; tab <strong>Network</strong> kiểm tra trình duyệt tải <code>remoteEntry.js</code> từ <code>:9002</code> và <code>:9003</code>; xác nhận không có lỗi <em>Invalid hook call</em> (tức chỉ chạy 1 instance React).</td>
+        </tr>
+        <tr>
+          <td><strong>Independent Deployment</strong></td>
+          <td>Sửa 1 dòng chữ/giá bên <code>products</code>, chỉ rebuild và chạy lại <code>products</code> &rarr; reload <code>main</code> thấy nội dung mới xuất hiện ngay mà không đụng tới <code>main</code> hay <code>cart</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>CSS Isolation</strong></td>
+          <td>Kiểm tra các class CSS sinh ra (MUI + Emotion) có mã hash riêng biệt, đảm bảo style của <code>products</code> không ghi đè làm vỡ giao diện <code>cart</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Sơ đồ Logical View</h2>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 310" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+        <defs>
+          <marker id="arrMfe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+          </marker>
+          <marker id="arrBus" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c" />
+          </marker>
+        </defs>
+
+        <!-- Browser / User -->
+        <rect x="20" y="102" width="120" height="72" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+        <text x="80" y="133" text-anchor="middle" font-size="12.5" font-weight="bold">Người dùng</text>
+        <text x="80" y="151" text-anchor="middle" font-size="11" fill="#374151">Web Browser</text>
+
+        <!-- Main Host Shell -->
+        <rect x="200" y="80" width="195" height="116" rx="8" fill="#e0e7ff" stroke="#4338ca" stroke-width="2" />
+        <text x="297" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e1b4b">main — Host App Shell</text>
+        <text x="297" y="127" text-anchor="middle" font-size="11" fill="#374151">React, MUI, Router (:9001)</text>
+        <text x="297" y="146" text-anchor="middle" font-size="10.5" fill="#312e81">• Header / Layout chung</text>
+        <text x="297" y="163" text-anchor="middle" font-size="10.5" fill="#312e81">• ErrorBoundary + Suspense</text>
+        <text x="297" y="180" text-anchor="middle" font-size="10.5" fill="#312e81">• Shared React (singleton)</text>
+
+        <line x1="140" y1="138" x2="198" y2="138" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrMfe)" />
+        <text x="169" y="129" text-anchor="middle" font-size="10">HTTP</text>
+
+        <!-- Remote Products -->
+        <rect x="520" y="26" width="270" height="92" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2" />
+        <text x="655" y="52" text-anchor="middle" font-size="13" font-weight="bold" fill="#14532d">products — Catalog MFE (:9002)</text>
+        <text x="655" y="71" text-anchor="middle" font-size="11" fill="#166534">React, Webpack 5 Module Federation</text>
+        <text x="655" y="89" text-anchor="middle" font-size="10.5" fill="#166534">Expose: ProductsList, ProductCard</text>
+        <text x="655" y="106" text-anchor="middle" font-size="10.5" fill="#166534">Manifest: remoteEntry.js</text>
+
+        <!-- Remote Cart -->
+        <rect x="520" y="164" width="270" height="92" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="2" />
+        <text x="655" y="190" text-anchor="middle" font-size="13" font-weight="bold" fill="#14532d">cart — Cart &amp; Checkout MFE (:9003)</text>
+        <text x="655" y="209" text-anchor="middle" font-size="11" fill="#166534">React, Zustand Store, Module Federation</text>
+        <text x="655" y="227" text-anchor="middle" font-size="10.5" fill="#166534">Expose: Cart, CheckoutPage</text>
+        <text x="655" y="244" text-anchor="middle" font-size="10.5" fill="#166534">Manifest: remoteEntry.js</text>
+
+        <!-- Composition arrows -->
+        <line x1="395" y1="118" x2="518" y2="72" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrMfe)" />
+        <text x="454" y="82" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e40af">Nạp runtime</text>
+
+        <line x1="395" y1="158" x2="518" y2="210" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrMfe)" />
+        <text x="454" y="198" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e40af">Nạp runtime</text>
+
+        <!-- PubSub Event Bus -->
+        <rect x="545" y="268" width="220" height="32" rx="16" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.8" />
+        <text x="655" y="288" text-anchor="middle" font-size="11" font-weight="bold" fill="#7f1d1d">Event Bus: window.fsEvents (Pub/Sub)</text>
+
+        <line x1="655" y1="118" x2="655" y2="162" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5,3" marker-start="url(#arrBus)" marker-end="url(#arrBus)" />
+        <text x="720" y="144" text-anchor="middle" font-size="10" font-weight="bold" fill="#b91c1c">Publish / Subscribe</text>
+      </svg>
+      <div class="diagram-caption">Hình 6.1: Sơ đồ Logical View của hệ thống Micro-Frontends (Fruit Store)</div>
+    </div>
+
+    <h2>4. Giải thích cách KẾT HỢP giao diện (Composition)</h2>
+    <p>Hệ thống sử dụng <strong>Client-side Runtime Composition</strong> bằng <strong>Webpack 5 Module Federation</strong>:</p>
+    <ol>
+      <li>Mỗi Remote (<code>products</code>, <code>cart</code>) đóng gói các component muốn chia sẻ và xuất ra một tệp chỉ mục gọi là <strong><code>remoteEntry.js</code></strong>.</li>
+      <li>Host <code>main</code> dùng <code>React.lazy</code> nạp động tệp <code>remoteEntry.js</code> từ <code>:9002</code> và <code>:9003</code> <strong>ngay trên trình duyệt lúc người dùng truy cập</strong> (không phải lúc build).</li>
+      <li>Host bọc từng Remote bằng <strong><code>&lt;ErrorBoundary&gt;</code></strong> (bắt lỗi nếu remote sập) và <strong><code>&lt;React.Suspense&gt;</code></strong> (hiện loading trong lúc chờ tải JS).</li>
+      <li>Cấu hình chia sẻ thư viện <code>react</code> và <code>react-dom</code> dạng <strong><code>singleton: true</code></strong> để trình duyệt chỉ nạp đúng 1 bản React dùng chung cho cả 3 app.</li>
+    </ol>
+
+    <h2>5. Giải thích cách GIAO TIẾP giữa các giao diện (Communication)</h2>
+    <p><strong>Nguyên tắc:</strong> Các MFE <strong>không import trực tiếp code/state nội bộ của nhau</strong> để giữ liên kết lỏng (Loose Coupling). Thay vào đó, chúng nói chuyện qua <strong>Pub/Sub Event Bus (<code>window.fsEvents</code>)</strong> gắn với <strong>Zustand Store</strong>:</p>
+    <ol>
+      <li>Người dùng bấm <em>"Add to Cart"</em> trên thẻ sản phẩm (thuộc <code>products</code>).</li>
+      <li><code>products</code> <strong>phát (publish)</strong> sự kiện lên <code>window.fsEvents</code> (ví dụ: thêm 1 quả táo).</li>
+      <li><code>cart</code> đã <strong>đăng ký lắng nghe (subscribe)</strong> kênh đó &rarr; tự cập nhật Zustand Store, tính lại số lượng và tổng tiền trong giỏ.</li>
+      <li><code>cart</code> phát ngược sự kiện trạng thái giỏ hàng hiện tại &rarr; <code>products</code> cập nhật lại con số hiển thị trên từng thẻ sản phẩm.</li>
+    </ol>
+
+    <h2>6. Câu hỏi vặn mở rộng của Giảng viên (Kiến thức &amp; Tình huống vấn đáp)</h2>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 1: "Nếu em dùng <code>iframe</code> để ghép các trang web lại với nhau có được gọi là Micro-Frontends không? Khác gì Module Federation?"</div>
+      <div><strong>Trả lời:</strong> Được, nhưng <code>iframe</code> có nhiều nhược điểm: khó chia sẻ phiên đăng nhập, khó đồng bộ URL/điều hướng, popup/modal bị kẹt trong khung và tải trùng toàn bộ thư viện. <strong>Module Federation</strong> ghép trực tiếp thành 1 cây DOM duy nhất, trải nghiệm mượt như một app thống nhất và chia sẻ được thư viện dùng chung như React.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 2: "Khi người dùng mở trang chủ lần đầu, nếu server của <code>cart</code> bị lỗi sập hoàn toàn thì chuyện gì xảy ra?"</div>
+      <div><strong>Trả lời:</strong> Nhờ <code>ErrorBoundary</code> bọc quanh remote <code>cart</code>, chỉ khu vực giỏ hàng hiện thông báo gọn như <em>"Giỏ hàng tạm thời không khả dụng"</em>. Khung <code>main</code> và danh mục <code>products</code> vẫn hiển thị bình thường để khách tiếp tục xem hàng.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 3: "Ngoài Event Bus (Pub/Sub), các Micro-Frontend còn có thể giao tiếp với nhau bằng cách nào khác?"</div>
+      <div><strong>Trả lời:</strong> Còn 2 cách phổ biến: (1) <strong>CustomEvent</strong> có sẵn của trình duyệt (<code>window.dispatchEvent</code>), hoặc (2) truyền tham số qua <strong>URL / query string</strong> (ví dụ chọn sản phẩm ở trang danh mục thì chuyển URL sang <code>/products?id=123</code> để trang chi tiết đọc).</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 4: "Điều gì xảy ra nếu <code>products</code> dùng React 18 còn <code>main</code> dùng React 17 mà vẫn bật <code>singleton: true</code>?"</div>
+      <div><strong>Trả lời:</strong> Có thể gây lỗi xung đột runtime (nhất là hooks) vì chỉ 1 bản React được dùng chung. Để xử lý, các nhóm cần thỏa thuận quy ước nâng cấp phiên bản lớn đồng bộ, hoặc tắt singleton (chấp nhận tải 2 bản) / chuyển sang Web Components nếu muốn hoàn toàn khác framework (ví dụ React + Vue).</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 5: "Nếu có 2 nhóm dev cùng viết CSS với class <code>.button { color: red }</code> và <code>.button { color: blue }</code> thì làm sao tránh đè style nhau?"</div>
+      <div><strong>Trả lời:</strong> Dùng <strong>CSS-in-JS</strong> (như Emotion/MUI tự sinh tên class có mã hash duy nhất), <strong>CSS Modules</strong>, hoặc thêm tiền tố (prefix) theo tên từng MFE (vd: <code>.cart-button</code>, <code>.prod-button</code>) và thống nhất một Design System chung.</div>
+    </div>
+
+    <h2>7. Checklist bản in bắt buộc (Đánh dấu góc phải: <code>Q06</code>)</h2>
+    <ul>
+      <li>[ ] Ảnh giao diện một số Micro-Frontend chạy rời (<code>products :9002</code>, <code>cart :9003</code>).</li>
+      <li>[ ] Ảnh giao diện tổng hợp của toàn hệ thống (<code>main :9001</code> đang hiển thị đủ sản phẩm &amp; giỏ hàng).</li>
+    </ul>
+
+    <h2>8. Tham chiếu trong dự án</h2>
+    <ul class="ref-list">
+      <li><a href="../document/theory/02-micro-frontends-cau-06-07.md">document/theory/02-micro-frontends-cau-06-07.md</a></li>
+      <li><a href="../04-micro-frontends-jamstack/LOGICAL_VIEW.md">04-micro-frontends-jamstack/LOGICAL_VIEW.md</a></li>
+      <li><a href="../04-micro-frontends-jamstack/README.md">04-micro-frontends-jamstack/README.md</a></li>
+    </ul>
+  </main>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Câu 2 — Microservices: Logical View, Giao tiếp &amp; Process View</title>
+  <link rel="stylesheet" href="notebook.css" />
+</head>
+<body>
+  <main class="notebook-page">
+    <div class="top-nav">
+      <a href="index.html">&larr; Về Mục lục Vở</a>
+      <span class="badge">Mã bản in: Q02</span>
+      <span>Chủ đề: Microservices</span>
+    </div>
+
+    <h1>Câu 2: Logical View, Giao tiếp giữa các dịch vụ &amp; Process View (1 Use Case)</h1>
+
+    <div class="question-box">
+      <strong>Đề bài gốc:</strong><br />
+      Vẽ sơ đồ góc nhìn logic (Logical View) và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc Microservices trong bài thực hành.
+      Giải thích cách thực hiện giao tiếp giữa các dịch vụ (inter-service communication) trong sơ đồ.
+      Vẽ sơ đồ góc nhìn tiến trình (Process View) cho một use case của kiến trúc Microservices trong bài thực hành.<br />
+      <em>(Nộp kèm bản in: một số giao diện trong use case vừa vẽ — và dự phòng thêm bản in một số câu lệnh cài đặt mã nguồn theo Mẫu 2 trang 5 của PDF.)</em>
+    </div>
+
+    <div class="tip-box">
+      <strong>Bố cục tờ giấy A4 trong 10 phút:</strong>
+      <ul>
+        <li><strong>Nửa trên (hoặc mặt trước):</strong> Vẽ sơ đồ <strong>Logical View</strong> (ghi rõ tên thành phần, trách nhiệm và công nghệ/ngôn ngữ cài đặt).</li>
+        <li><strong>Nửa dưới (hoặc mặt sau):</strong> Vẽ sơ đồ <strong>Process View (Sequence Diagram)</strong> cho 1 use case duy nhất: <strong>Đặt hàng (Place Order)</strong>, ghi rõ <em>Input &rarr; Biến đổi &rarr; Output</em>.</li>
+        <li><strong>Chừa 3–4 dòng gọn:</strong> Giải thích cách giao tiếp giữa các dịch vụ (gRPC/HTTP, Service Discovery, Database-per-Service).</li>
+      </ul>
+    </div>
+
+    <h2>1. Sơ đồ Logical View &amp; Công nghệ cài đặt</h2>
+    <p>
+      Với <strong>Logical View</strong>, mỗi hộp trên sơ đồ phải trả lời được 3 câu hỏi:
+      <strong>(1) Nó chịu trách nhiệm làm gì?</strong> — <strong>(2) Nó liên hệ với ai?</strong> — <strong>(3) Cài đặt bằng công nghệ/ngôn ngữ gì?</strong>
+    </p>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 380" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+        <defs>
+          <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+          </marker>
+        </defs>
+
+        <!-- User -->
+        <rect x="20" y="150" width="110" height="64" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+        <text x="75" y="178" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Khách hàng</text>
+        <text x="75" y="196" text-anchor="middle" font-size="11" fill="#374151">Web Browser</text>
+
+        <!-- Frontend -->
+        <rect x="180" y="140" width="150" height="84" rx="8" fill="#e0e7ff" stroke="#4338ca" stroke-width="2" />
+        <text x="255" y="168" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">frontend (Go)</text>
+        <text x="255" y="186" text-anchor="middle" font-size="11" fill="#374151">API Gateway / BFF</text>
+        <text x="255" y="203" text-anchor="middle" font-size="10.5" fill="#374151">Render HTML, Session</text>
+
+        <line x1="130" y1="182" x2="178" y2="182" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrow2)" />
+        <text x="154" y="173" text-anchor="middle" font-size="10.5">HTTP :8080</text>
+
+        <!-- Services column 1 -->
+        <rect x="405" y="20" width="175" height="54" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.6" />
+        <text x="492" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">productcatalogservice</text>
+        <text x="492" y="59" text-anchor="middle" font-size="10.5" fill="#166534">Go • Danh mục &amp; Tìm kiếm</text>
+
+        <rect x="405" y="88" width="175" height="54" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.6" />
+        <text x="492" y="110" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">currencyservice</text>
+        <text x="492" y="127" text-anchor="middle" font-size="10.5" fill="#166534">Node.js • Quy đổi tiền tệ</text>
+
+        <rect x="405" y="156" width="175" height="54" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.6" />
+        <text x="492" y="178" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">cartservice</text>
+        <text x="492" y="195" text-anchor="middle" font-size="10.5" fill="#166534">C# .NET • Quản lý giỏ hàng</text>
+
+        <rect x="405" y="224" width="175" height="54" rx="6" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.8" />
+        <text x="492" y="246" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">checkoutservice</text>
+        <text x="492" y="263" text-anchor="middle" font-size="10.5" fill="#991b1b">Go • Điều phối đặt hàng</text>
+
+        <rect x="405" y="292" width="175" height="54" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.6" />
+        <text x="492" y="314" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">recommendation / ad</text>
+        <text x="492" y="331" text-anchor="middle" font-size="10.5" fill="#166534">Python / Java • Gợi ý &amp; QC</text>
+
+        <!-- Arrows frontend -> services -->
+        <line x1="330" y1="158" x2="403" y2="47" stroke="#1e293b" stroke-width="1.4" marker-end="url(#arrow2)" />
+        <line x1="330" y1="168" x2="403" y2="115" stroke="#1e293b" stroke-width="1.4" marker-end="url(#arrow2)" />
+        <line x1="330" y1="182" x2="403" y2="183" stroke="#1e293b" stroke-width="1.4" marker-end="url(#arrow2)" />
+        <line x1="330" y1="196" x2="403" y2="251" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#arrow2)" />
+        <line x1="330" y1="210" x2="403" y2="319" stroke="#1e293b" stroke-width="1.4" marker-end="url(#arrow2)" />
+        <text x="366" y="138" text-anchor="middle" font-size="10" font-weight="bold" fill="#1e40af">gRPC</text>
+
+        <!-- Redis -->
+        <rect x="645" y="156" width="150" height="54" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.6" />
+        <text x="720" y="178" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">redis-cart (Redis)</text>
+        <text x="720" y="195" text-anchor="middle" font-size="10.5" fill="#334155">Lưu giỏ hàng (TCP :6379)</text>
+        <line x1="580" y1="183" x2="643" y2="183" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow2)" />
+
+        <!-- Downsteam of checkout -->
+        <rect x="645" y="224" width="150" height="44" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+        <text x="720" y="244" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#111827">paymentservice</text>
+        <text x="720" y="259" text-anchor="middle" font-size="10" fill="#92400e">Node.js • Trừ tiền thẻ</text>
+
+        <rect x="645" y="276" width="150" height="44" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+        <text x="720" y="296" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#111827">shippingservice</text>
+        <text x="720" y="311" text-anchor="middle" font-size="10" fill="#92400e">Go • Phí ship &amp; vận đơn</text>
+
+        <rect x="645" y="328" width="150" height="44" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+        <text x="720" y="348" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#111827">emailservice</text>
+        <text x="720" y="363" text-anchor="middle" font-size="10" fill="#92400e">Python • Gửi xác nhận</text>
+
+        <line x1="580" y1="246" x2="643" y2="246" stroke="#b91c1c" stroke-width="1.4" marker-end="url(#arrow2)" />
+        <line x1="580" y1="255" x2="643" y2="296" stroke="#b91c1c" stroke-width="1.4" marker-end="url(#arrow2)" />
+        <line x1="580" y1="264" x2="643" y2="348" stroke="#b91c1c" stroke-width="1.4" marker-end="url(#arrow2)" />
+        <line x1="492" y1="224" x2="492" y2="212" stroke="#b91c1c" stroke-width="1.4" marker-end="url(#arrow2)" />
+      </svg>
+      <div class="diagram-caption">Hình 2.1: Sơ đồ Logical View hệ thống Online Boutique (nếu quen cụm 4 service Node.js thì vẽ Auth, Catalog, Order, Payment gọi nhau qua REST/HTTP).</div>
+    </div>
+
+    <h2>2. Giải thích giao tiếp giữa các dịch vụ (Inter-Service Communication)</h2>
+    <p>Bạn chỉ cần nói gọn <strong>4 ý cốt lõi</strong> này:</p>
+    <ul>
+      <li><strong>Giao thức đồng bộ (Synchronous):</strong> Các service gọi trực tiếp và chờ phản hồi ngay. Trong Online Boutique dùng <strong>gRPC (HTTP/2 + Protocol Buffers nhị phân)</strong> giúp gói tin nhỏ gọn, nhanh và ép kiểu chặt giữa nhiều ngôn ngữ (Go gọi Node.js, C#, Python, Java). Còn trong cụm 4 service Node.js dùng <strong>REST/HTTP + JSON</strong> (dễ đọc, dễ debug).</li>
+      <li><strong>Tìm nhau bằng tên (Service Discovery):</strong> Không ghi cứng IP; service gọi nhau qua tên DNS nội bộ của Docker hoặc Kubernetes.</li>
+      <li><strong>Nguyên tắc Database-per-Service:</strong> <code>checkoutservice</code> muốn biết giỏ hàng <em>bắt buộc</em> phải gọi API/gRPC sang <code>cartservice</code>, tuyệt đối không chọc thẳng vào Redis của giỏ hàng.</li>
+      <li><strong>Chống lỗi dây chuyền:</strong> Luôn có <strong>timeout, retry</strong> và <strong>Circuit Breaker</strong> (để khi 1 service con bị chậm/sập thì không làm treo toàn bộ chuỗi gọi).</li>
+    </ul>
+
+    <h2>3. Sơ đồ Process View — Use Case: Đặt hàng (Place Order)</h2>
+    <p>Với <strong>Process View</strong>, giảng viên luôn soi 3 cột mốc: <strong>Đầu vào cụ thể &rarr; Các bước biến đổi &rarr; Đầu ra cụ thể</strong>.</p>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 400" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+        <defs>
+          <marker id="arrow3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+          </marker>
+        </defs>
+
+        <!-- Lifelines headers -->
+        <rect x="18" y="14" width="90" height="36" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+        <text x="63" y="36" text-anchor="middle" font-size="11.5" font-weight="bold">Khách hàng</text>
+
+        <rect x="135" y="14" width="95" height="36" rx="5" fill="#e0e7ff" stroke="#4338ca" stroke-width="1.5" />
+        <text x="182" y="36" text-anchor="middle" font-size="11.5" font-weight="bold">frontend</text>
+
+        <rect x="260" y="14" width="115" height="36" rx="5" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5" />
+        <text x="317" y="36" text-anchor="middle" font-size="11.5" font-weight="bold">checkoutservice</text>
+
+        <rect x="405" y="14" width="95" height="36" rx="5" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+        <text x="452" y="36" text-anchor="middle" font-size="11.5" font-weight="bold">cart + catalog</text>
+
+        <rect x="528" y="14" width="95" height="36" rx="5" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+        <text x="575" y="36" text-anchor="middle" font-size="11.5" font-weight="bold">shipping</text>
+
+        <rect x="650" y="14" width="150" height="36" rx="5" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+        <text x="725" y="36" text-anchor="middle" font-size="11.5" font-weight="bold">payment + email</text>
+
+        <!-- Vertical dashed lines -->
+        <line x1="63" y1="50" x2="63" y2="380" stroke="#94a3b8" stroke-dasharray="5,4" />
+        <line x1="182" y1="50" x2="182" y2="380" stroke="#94a3b8" stroke-dasharray="5,4" />
+        <line x1="317" y1="50" x2="317" y2="380" stroke="#94a3b8" stroke-dasharray="5,4" />
+        <line x1="452" y1="50" x2="452" y2="380" stroke="#94a3b8" stroke-dasharray="5,4" />
+        <line x1="575" y1="50" x2="575" y2="380" stroke="#94a3b8" stroke-dasharray="5,4" />
+        <line x1="725" y1="50" x2="725" y2="380" stroke="#94a3b8" stroke-dasharray="5,4" />
+
+        <!-- Messages -->
+        <line x1="63" y1="84" x2="180" y2="84" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrow3)" />
+        <text x="122" y="77" text-anchor="middle" font-size="10.5">1. POST địa chỉ, email, thẻ</text>
+
+        <line x1="182" y1="118" x2="315" y2="118" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrow3)" />
+        <text x="249" y="111" text-anchor="middle" font-size="10.5">2. gRPC PlaceOrder()</text>
+
+        <line x1="317" y1="154" x2="450" y2="154" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrow3)" />
+        <text x="383" y="147" text-anchor="middle" font-size="10.5">3. Lấy giỏ &amp; giá sản phẩm</text>
+
+        <line x1="317" y1="190" x2="573" y2="190" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrow3)" />
+        <text x="445" y="183" text-anchor="middle" font-size="10.5">4. Tính phí ship (GetQuote)</text>
+
+        <line x1="317" y1="226" x2="723" y2="226" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#arrow3)" />
+        <text x="520" y="219" text-anchor="middle" font-size="10.5">5. Trừ tiền thẻ (Charge) &rarr; transaction_id</text>
+
+        <line x1="317" y1="262" x2="573" y2="262" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrow3)" />
+        <text x="445" y="255" text-anchor="middle" font-size="10.5">6. Tạo vận đơn (ShipOrder) &rarr; tracking_id</text>
+
+        <line x1="317" y1="298" x2="450" y2="298" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrow3)" />
+        <text x="383" y="291" text-anchor="middle" font-size="10.5">7. Làm rỗng giỏ (EmptyCart)</text>
+
+        <line x1="317" y1="330" x2="723" y2="330" stroke="#15803d" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow3)" />
+        <text x="520" y="323" text-anchor="middle" font-size="10.5">8. Gửi email xác nhận đơn hàng</text>
+
+        <line x1="317" y1="362" x2="65" y2="362" stroke="#1e40af" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arrow3)" />
+        <text x="190" y="355" text-anchor="middle" font-size="10.5" fill="#1e40af">9. Trả Order ID + Tracking ID + HTML xác nhận</text>
+      </svg>
+      <div class="diagram-caption">Hình 2.2: Process View cho Use Case Đặt hàng (Place Order)</div>
+    </div>
+
+    <div class="note-box">
+      <strong>Chốt 3 ý Process View để nói mạch lạc:</strong>
+      <ul>
+        <li><strong>Đầu vào (Input):</strong> Form đặt hàng gồm <code>user_id, email, địa chỉ giao hàng, thông tin thẻ, tiền tệ</code> (DTO đặt hàng).</li>
+        <li><strong>Biến đổi:</strong> <code>frontend</code> nhận HTTP chuyển sang yêu cầu gRPC; <code>checkoutservice</code> đóng vai trò nhạc trưởng gom giỏ hàng, lấy giá mới nhất (không tin giá từ client gửi lên), tính phí ship, trừ tiền, tạo vận đơn, xóa giỏ và gửi email.</li>
+        <li><strong>Đầu ra (Output):</strong> <code>order_id, shipping_tracking_id, tổng tiền</code> và trang HTML xác nhận đặt hàng thành công (HTTP 200).</li>
+      </ul>
+    </div>
+
+    <h2>4. Câu hỏi vặn mở rộng của Giảng viên (Kiến thức &amp; Tình huống vấn đáp)</h2>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 1: "Tại sao phải tốn công dùng gRPC giữa các service nội bộ thay vì dùng REST/JSON cho quen?"</div>
+      <div><strong>Trả lời:</strong> REST/JSON dễ đọc nên rất hợp cho giao tiếp giữa <strong>Browser với Frontend/Gateway</strong>. Nhưng bên trong hệ thống, một lần đặt hàng gọi qua lại 6–7 service; dùng <strong>gRPC (nhị phân trên HTTP/2)</strong> giúp đóng gói nhỏ hơn, chạy nhanh hơn và dùng chung hợp đồng giao tiếp (<code>.proto</code>) nên ít bị sai lệch tên trường giữa Go, Node.js, Python, C#.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 2: "Tại sao <code>checkoutservice</code> không truy cập thẳng vào Redis lấy giỏ hàng cho nhanh mà phải gọi qua <code>cartservice</code>?"</div>
+      <div><strong>Trả lời:</strong> Vì nguyên tắc <strong>Database-per-Service</strong> (mỗi dịch vụ làm chủ dữ liệu của riêng nó). Nếu <code>checkoutservice</code> chọc thẳng vào Redis, sau này nhóm giỏ hàng muốn đổi từ Redis sang PostgreSQL thì <code>checkoutservice</code> cũng bị gãy theo — mất tính độc lập của Microservices.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 3: "Trong luồng đặt hàng, bước 5 (trừ tiền) đã thành công nhưng bước 6 (tạo vận đơn) bị lỗi thì em xử lý sao?"</div>
+      <div><strong>Trả lời:</strong> Vì mỗi dịch vụ có DB riêng nên không dùng rollback DB chung (ACID) được. Em sẽ dùng mẫu <strong>Saga</strong> với bước <strong>bù trừ (compensating action)</strong>: tự động gọi ngược lại <code>paymentservice</code> để <strong>hoàn tiền (refund)</strong> cho khách, giữ nguyên giỏ hàng và báo lỗi đặt hàng chưa thành công để khách thử lại.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 4: "Nếu bước 8 (gửi email xác nhận) bị lỗi hoặc quá chậm thì có nên hủy luôn đơn hàng đã trừ tiền không?"</div>
+      <div><strong>Trả lời:</strong> Tuyệt đối không ạ! Gửi email là tác vụ phụ (không thiết yếu ngay lúc đặt). Ta nên trả thành công đơn hàng cho khách ngay, còn email thì đẩy vào <strong>hàng đợi bất đồng bộ (Message Queue)</strong> để thử gửi lại sau (retry).</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 5: "Tại sao giá sản phẩm không gửi thẳng từ trình duyệt lên để <code>checkoutservice</code> trừ tiền cho đỡ phải gọi <code>productcatalogservice</code>?"</div>
+      <div><strong>Trả lời:</strong> Vì <strong>không bao giờ tin dữ liệu nhạy cảm từ phía Client</strong> (bảo mật). Người dùng có thể mở DevTools sửa giá từ 1.000.000đ thành 1.000đ. Do đó backend bắt buộc phải tự truy vấn giá gốc từ dịch vụ danh mục để tính tổng tiền.</div>
+    </div>
+
+    <h2>5. Checklist bản in bắt buộc (Đánh dấu góc phải: <code>Q02</code>)</h2>
+    <ul>
+      <li>[ ] Ảnh giao diện các bước của use case Đặt hàng: Trang chủ &rarr; Giỏ hàng &rarr; Place Order &rarr; Xác nhận đơn hàng.</li>
+      <li>[ ] <em>(Dự phòng an toàn theo Mẫu 2 trang 5 của PDF)</em> Bản in một số câu lệnh cài đặt mã nguồn hệ thống.</li>
+    </ul>
+
+    <h2>6. Tham chiếu trong dự án</h2>
+    <ul class="ref-list">
+      <li><a href="../document/theory/01-microservices-cau-01-05.md">document/theory/01-microservices-cau-01-05.md</a></li>
+      <li><a href="../03-microservices-k8s-mesh/microservices-demo/README.md">03-microservices-k8s-mesh/microservices-demo/README.md</a></li>
+      <li><a href="../03-microservices-k8s-mesh/services/order-service/index.js">03-microservices-k8s-mesh/services/order-service/index.js</a></li>
+    </ul>
+  </main>
+</body>
+</html>

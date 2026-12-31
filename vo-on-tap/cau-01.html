@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Câu 1 — Microservices: Chất lượng, Kiểm tra &amp; Deployment View</title>
+  <link rel="stylesheet" href="notebook.css" />
+</head>
+<body>
+  <main class="notebook-page">
+    <div class="top-nav">
+      <a href="index.html">&larr; Về Mục lục Vở</a>
+      <span class="badge">Mã bản in: Q01</span>
+      <span>Chủ đề: Microservices</span>
+    </div>
+
+    <h1>Câu 1: Đặc tính chất lượng, Cách kiểm tra, Deployment View &amp; Triển khai Microservices</h1>
+
+    <div class="question-box">
+      <strong>Đề bài gốc:</strong><br />
+      Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc Microservices trong bài thực hành.
+      Liệt kê các công cụ có thể sử dụng và các bước cần thực hiện, để kiểm tra các đặc tính chất lượng này.
+      Vẽ sơ đồ góc nhìn triển khai và ghi chú trên sơ đồ các công cụ có thể sử dụng để triển khai từng thành phần của kiến trúc Microservices trong bài thực hành.
+      Liệt kê các bước cần thực hiện để triển khai hệ thống theo góc nhìn triển khai này.<br />
+      <em>(Nộp kèm bản in: một số giao diện của hệ thống, một số câu lệnh kiểm tra đặc tính chất lượng, và một số câu lệnh triển khai hệ thống.)</em>
+    </div>
+
+    <div class="tip-box">
+      <strong>Bố cục tờ giấy A4 trong 10 phút:</strong>
+      <ul>
+        <li><strong>Phút 0–1:</strong> Gạch chân đủ <strong>4 ý hỏi</strong>: (1) Đặc tính chất lượng + đánh đổi, (2) Công cụ &amp; bước kiểm tra, (3) Sơ đồ Deployment View có ghi chú công cụ/port/giao thức, (4) Các bước triển khai.</li>
+        <li><strong>Phút 1–5 (Nửa trên tờ A4):</strong> Vẽ sạch sơ đồ Deployment View (chọn cụm <strong>4 services Node.js</strong> làm trục chính cho gọn, dễ nhớ port <code>4001–4004</code>, và có thể nhắc thêm Online Boutique 11 services gRPC nếu thầy hỏi sâu).</li>
+        <li><strong>Phút 5–9 (Nửa dưới tờ A4):</strong> Gạch đầu dòng ngắn gọn 4 đặc tính chất lượng + cách đo, rồi 4–5 bước triển khai thực tế.</li>
+        <li><strong>Phút 9–10:</strong> Kiểm tra lại xem trên sơ đồ đã ghi đủ 3 thứ Thầy Biên soi: <em>phần cứng/phần mềm là gì, chứa artifact gì, giao tiếp bằng giao thức/cổng nào</em>.</li>
+      </ul>
+    </div>
+
+    <h2>1. Các đặc tính chất lượng mong muốn đạt được (kèm Trade-offs)</h2>
+    <p>Khi trả lời miệng, đừng chỉ đọc tên suông. Với mỗi đặc tính, hãy gắn ngay vào ví dụ thật trong bài thực hành:</p>
+    <ul>
+      <li>
+        <strong>Scalability (Khả năng mở rộng độc lập):</strong>
+        Khi lượng đơn hàng tăng vọt (Flash Sale), ta chỉ cần nhân bản Pod của <code>order-service</code> (qua Kubernetes HPA) thay vì phải nhân bản cả hệ thống nguyên khối (Monolith) gây lãng phí RAM/CPU cho <code>auth-service</code> hay <code>catalog-service</code>.
+      </li>
+      <li>
+        <strong>Fault Isolation (Cô lập lỗi):</strong>
+        Nếu <code>payment-service</code> (hoặc <code>adservice</code> bên Online Boutique) bị treo hoặc quá tải, các dịch vụ khác như <code>catalog-service</code> vẫn sống để khách xem sản phẩm bình thường; kết hợp Istio Circuit Breaker ngắt mạch nhanh để không kéo sập dây chuyền (Cascading Failure).
+      </li>
+      <li>
+        <strong>Independent Deployment &amp; Maintainability (Triển khai độc lập &amp; Dễ bảo trì):</strong>
+        Mỗi service đại diện một Bounded Context riêng, sở hữu DB riêng (Database-per-Service), đóng gói thành Docker image riêng. Sửa code <code>catalog-service</code> chỉ build và deploy lại đúng container đó.
+      </li>
+      <li>
+        <strong>Polyglot Technology (Đa dạng công nghệ):</strong>
+        Mỗi service có thể chọn ngôn ngữ và DB phù hợp nhất (ví dụ trong <em>Online Boutique</em>: <code>frontend</code>/<code>checkoutservice</code> dùng Go, <code>cartservice</code> dùng C# .NET + Redis, <code>recommendationservice</code> dùng Python).
+      </li>
+    </ul>
+
+    <div class="note-box">
+      <strong>Đánh đổi (Trade-offs) — Nói thêm để ăn điểm 9–10:</strong>
+      Microservices không miễn phí! Đổi lại 4 lợi ích trên là: (1) <strong>Độ trễ mạng</strong> tăng vì gọi qua HTTP/gRPC thay vì gọi hàm trong RAM, (2) <strong>Khó đảm bảo giao dịch ACID</strong> xuyên nhiều DB (phải dùng Saga/Eventual Consistency), và (3) <strong>Chi phí vận hành phức tạp</strong> (phải dựng Docker, K8s, Istio, Prometheus/Grafana).
+    </div>
+
+    <h2>2. Công cụ thật &amp; các bước kiểm tra đặc tính chất lượng</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Đặc tính chất lượng</th>
+          <th>Công cụ thực tế</th>
+          <th>Các bước kiểm tra &amp; số liệu thực nghiệm trong repo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Scalability &amp; Performance</strong><br />(Latency, RPS, Error rate)</td>
+          <td><code>k6</code> (hoặc Locust)</td>
+          <td>
+            <strong>Bước 1:</strong> Chạy <code>k6 run 01-quality-attributes/scalability-test/k6/baseline.js</code> (10 VUs, 4s) đo tải nền &rarr; kết quả thực nghiệm: <code>p(95) = 59.69ms</code> (&lt; ngưỡng 300ms), <code>http_req_failed = 0.00%</code> (0/60), <code>12.61 req/s</code>.<br />
+            <strong>Bước 2:</strong> Chạy <code>spike.js</code> / <code>stress.js</code> (120 VUs, 4s) &rarr; kết quả thực nghiệm: <code>769.82 req/s</code>, <code>p(95) = 183.82ms</code>, lỗi <code>0.00%</code> (0/3302).<br />
+            <strong>Bước 3:</strong> Trên K8s, quan sát <code>kubectl get hpa</code> thấy Pod tự tăng khi CPU vượt 70%.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Fault Isolation</strong><br />(Cô lập sự cố)</td>
+          <td>Docker CLI / <code>kubectl</code> + <code>curl</code></td>
+          <td>
+            <strong>Bước 1:</strong> Tắt riêng 1 container không cốt lõi (<code>docker stop payment-service</code> hoặc scale về 0).<br />
+            <strong>Bước 2:</strong> Gửi <code>curl http://localhost:4002/products</code> kiểm tra xem danh mục hàng vẫn trả về <code>HTTP 200</code> bình thường (graceful degradation).<br />
+            <strong>Bước 3:</strong> Với Istio Circuit Breaker (<code>circuit-breaking.yaml</code>), tạo 3 lỗi 5xx liên tiếp &rarr; xác nhận Envoy cô lập Pod lỗi trong <code>30s</code>.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Independent Deployment</strong></td>
+          <td>Docker Compose / <code>kubectl</code></td>
+          <td>
+            Sửa 1 dòng trong <code>services/catalog-service/index.js</code>, chạy <code>docker compose up -d --build catalog-service</code> &rarr; chỉ container này khởi động lại, các service khác giữ nguyên uptime.
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Security (cơ bản)</strong></td>
+          <td>SAST scanner (<code>sast-scanner.js</code> / Semgrep) + <code>curl</code></td>
+          <td>
+            Quét mã nguồn tìm lỗ hổng (SQLi, hardcoded secret) và gửi request thiếu JWT tới endpoint bảo vệ để xác nhận hệ thống trả <code>HTTP 401</code>.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Sơ đồ Deployment View (Vẽ lên nửa trên tờ A4)</h2>
+    <p>Khi vẽ trên giấy A4, hãy vẽ các hộp rõ ràng như sơ đồ dưới đây và <strong>ghi trực tiếp tên công cụ, artifact, giao thức + cổng</strong> lên hình:</p>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 420" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+          </marker>
+        </defs>
+
+        <!-- Client -->
+        <rect x="20" y="165" width="125" height="72" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+        <text x="82" y="193" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">Client / Tester</text>
+        <text x="82" y="212" text-anchor="middle" font-size="11.5" fill="#374151">Browser / k6 CLI</text>
+
+        <!-- Cluster box -->
+        <rect x="215" y="18" width="585" height="384" rx="10" fill="#f8fafc" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6,4" />
+        <text x="230" y="40" font-size="13" font-weight="bold" fill="#1d4ed8">Docker Network (micro-network) / Kubernetes Cluster + Istio Service Mesh</text>
+
+        <!-- Ingress / Gateway -->
+        <rect x="235" y="165" width="140" height="72" rx="8" fill="#e0e7ff" stroke="#4338ca" stroke-width="2" />
+        <text x="305" y="190" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Ingress / Gateway</text>
+        <text x="305" y="208" text-anchor="middle" font-size="11" fill="#374151">Nginx / Istio Gateway</text>
+        <text x="305" y="224" text-anchor="middle" font-size="11" fill="#374151">Port :80 / :443</text>
+
+        <!-- Arrow Client -> Ingress -->
+        <line x1="145" y1="201" x2="233" y2="201" stroke="#1e293b" stroke-width="1.8" marker-end="url(#arrow)" />
+        <text x="189" y="192" text-anchor="middle" font-size="11" fill="#111827">HTTPS/HTTP</text>
+
+        <!-- 4 Service Pods -->
+        <!-- Auth -->
+        <rect x="440" y="58" width="210" height="62" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.8" />
+        <text x="545" y="80" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Pod/Container: auth-service</text>
+        <text x="545" y="97" text-anchor="middle" font-size="11" fill="#374151">Node.js 22 Alpine + Envoy Sidecar</text>
+        <text x="545" y="112" text-anchor="middle" font-size="10.5" fill="#166534">Port :4001 -&gt; :3000</text>
+
+        <!-- Catalog -->
+        <rect x="440" y="138" width="210" height="62" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.8" />
+        <text x="545" y="160" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Pod/Container: catalog-service</text>
+        <text x="545" y="177" text-anchor="middle" font-size="11" fill="#374151">Node.js 22 Alpine + Envoy Sidecar</text>
+        <text x="545" y="192" text-anchor="middle" font-size="10.5" fill="#166534">Port :4002 -&gt; :3000</text>
+
+        <!-- Order -->
+        <rect x="440" y="218" width="210" height="62" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.8" />
+        <text x="545" y="240" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Pod/Container: order-service</text>
+        <text x="545" y="257" text-anchor="middle" font-size="11" fill="#374151">Node.js 22 Alpine + Envoy + HPA</text>
+        <text x="545" y="272" text-anchor="middle" font-size="10.5" fill="#166534">Port :4003 -&gt; :3000 (/metrics)</text>
+
+        <!-- Payment -->
+        <rect x="440" y="298" width="210" height="62" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.8" />
+        <text x="545" y="320" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Pod/Container: payment-service</text>
+        <text x="545" y="337" text-anchor="middle" font-size="11" fill="#374151">Node.js 22 Alpine + Envoy Sidecar</text>
+        <text x="545" y="352" text-anchor="middle" font-size="10.5" fill="#166534">Port :4004 -&gt; :3000</text>
+
+        <!-- Arrows Ingress -> Pods -->
+        <line x1="375" y1="185" x2="438" y2="89" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arrow)" />
+        <line x1="375" y1="195" x2="438" y2="169" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arrow)" />
+        <line x1="375" y1="210" x2="438" y2="249" stroke="#1e293b" stroke-width="1.5" marker-end="url(#arrow)" />
+
+        <!-- Inter-service Order -> Catalog & Payment -->
+        <path d="M 440 242 C 415 242, 415 178, 438 178" fill="none" stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrow)" />
+        <path d="M 440 262 C 415 262, 415 328, 438 328" fill="none" stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arrow)" />
+        <text x="398" y="302" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#b91c1c">HTTP/mTLS</text>
+
+        <!-- DBs -->
+        <rect x="685" y="64" width="95" height="48" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" />
+        <text x="732" y="92" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e293b">Auth DB</text>
+        <line x1="650" y1="89" x2="683" y2="89" stroke="#475569" stroke-width="1.5" />
+
+        <rect x="685" y="144" width="95" height="48" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" />
+        <text x="732" y="172" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e293b">Catalog DB</text>
+        <line x1="650" y1="169" x2="683" y2="169" stroke="#475569" stroke-width="1.5" />
+
+        <rect x="685" y="224" width="95" height="48" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" />
+        <text x="732" y="252" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e293b">Order DB</text>
+        <line x1="650" y1="249" x2="683" y2="249" stroke="#475569" stroke-width="1.5" />
+
+        <rect x="685" y="304" width="95" height="48" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.5" />
+        <text x="732" y="332" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e293b">Payment DB</text>
+        <line x1="650" y1="329" x2="683" y2="329" stroke="#475569" stroke-width="1.5" />
+      </svg>
+      <div class="diagram-caption">Hình 1.1: Sơ đồ Deployment View cụm Microservices (Docker Compose / Kubernetes + Istio)</div>
+    </div>
+
+    <div class="note-box">
+      <strong>Giải thích sơ đồ theo đúng 3 ý Thầy Biên yêu cầu (Deployment View):</strong>
+      <ol>
+        <li><strong>Phần cứng / phần mềm:</strong> Mỗi service chạy trong một <strong>Docker Container / Kubernetes Pod</strong> trên mạng ảo <code>micro-network</code> (Docker bridge) hoặc K8s Cluster, có kèm <strong>Envoy Sidecar</strong> của Istio.</li>
+        <li><strong>Artifact / sản phẩm bên trong:</strong> Image build đa tầng từ <code>Dockerfile.multistage</code> trên nền <code>node:22-alpine</code>, chỉ chứa mã nguồn <code>index.js</code> + production dependencies, chạy dưới user thường <code>appuser</code> (non-root).</li>
+        <li><strong>Giao thức &amp; cổng liên lạc:</strong> Client gọi vào qua HTTP/HTTPS (<code>:4001–:4004</code> hoặc <code>:8080</code>); các service gọi nội bộ qua Docker DNS / K8s ClusterIP (<code>http://catalog-service:3000</code>, <code>http://payment-service:3000</code>) và được Istio mã hóa <strong>mTLS</strong>.</li>
+      </ol>
+    </div>
+
+    <h2>4. Các bước triển khai hệ thống theo Deployment View</h2>
+    <ol>
+      <li><strong>Bước 1 — Đóng gói Container Image tối ưu:</strong> Sử dụng <code>Dockerfile.multistage</code> (Stage 1 <code>builder</code> cài <code>npm ci --only=production</code>, Stage 2 <code>runner</code> copy sang <code>node:22-alpine</code> và chuyển sang user <code>appuser</code>).</li>
+      <li><strong>Bước 2 — Triển khai cụm container cục bộ bằng Docker Compose:</strong> Tạo mạng <code>micro-network</code>, truyền biến môi trường service discovery (<code>CATALOG_SERVICE_URL</code>, <code>PAYMENT_SERVICE_URL</code>) và bật 4 container:
+        <pre><code>docker compose -f 03-microservices-k8s-mesh/docker/docker-compose.yml up -d --build
+docker compose -f 03-microservices-k8s-mesh/docker/docker-compose.yml ps</code></pre>
+      </li>
+      <li><strong>Bước 3 — Triển khai lên Kubernetes &amp; Istio Service Mesh (môi trường cluster):</strong> Áp dụng Deployment (có <code>livenessProbe</code>, <code>readinessProbe</code>, CPU requests/limits), Service <code>ClusterIP</code>, <code>HorizontalPodAutoscaler</code> (min 2, max 10, CPU 70%) và chính sách Istio Circuit Breaking / Canary:
+        <pre><code>kubectl apply -f 03-microservices-k8s-mesh/k8s/order-deployment.yaml
+kubectl apply -f 03-microservices-k8s-mesh/istio/circuit-breaking.yaml
+kubectl apply -f 03-microservices-k8s-mesh/istio/canary-traffic-routing.yaml
+kubectl get pods,svc,hpa</code></pre>
+      </li>
+      <li><strong>Bước 4 — Kiểm chứng sau triển khai &amp; đo tải:</strong> Gọi thử endpoint sức khỏe/metrics và chạy kịch bản <code>k6</code>:
+        <pre><code>curl http://localhost:4002/products
+curl http://localhost:4003/metrics
+k6 run 01-quality-attributes/scalability-test/k6/baseline.js</code></pre>
+      </li>
+    </ol>
+
+    <h2>5. Câu hỏi vặn mở rộng của Giảng viên (Kiến thức &amp; Tình huống vấn đáp)</h2>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 1: "Em nói Microservices giúp mở rộng độc lập. Cho ví dụ cụ thể khi hệ thống bán hàng bị nghẽn và em xử lý thế nào?"</div>
+      <div><strong>Trả lời:</strong> Ví dụ đợt Flash Sale, lượng khách vào <strong>đặt hàng</strong> tăng gấp 10 lần trong khi <strong>đăng nhập</strong> hay <strong>xem danh mục</strong> vẫn bình thường. Thay vì nhân bản cả hệ thống nguyên khối rất tốn RAM/CPU, em chỉ tăng số lượng container/Pod của dịch vụ đặt hàng (<code>order-service</code>) và đặt Load Balancer / Gateway phía trước để chia tải.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 2: "Nếu dịch vụ thanh toán (<code>payment-service</code>) bỗng nhiên bị treo hoặc phản hồi rất chậm thì hệ thống xử lý ra sao để không chết dây chuyền?"</div>
+      <div><strong>Trả lời:</strong> Em áp dụng 3 lớp: (1) đặt <strong>timeout</strong> ngắn để không chờ mãi, (2) dùng <strong>Circuit Breaker</strong> (cầu dao ngắt mạch) — nếu gọi lỗi liên tiếp vài lần thì tạm ngắt và trả thông báo <em>"thanh toán đang bảo trì, thử lại sau"</em> để các dịch vụ khác như xem hàng vẫn chạy bình thường, và (3) nếu có thể thì chuyển sang xử lý bất đồng bộ qua hàng đợi (message queue).</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 3: "Microservices tốt như vậy thì tại sao không dùng nó cho mọi dự án ngay từ đầu?"</div>
+      <div><strong>Trả lời:</strong> Vì chi phí và độ phức tạp rất cao: gọi qua mạng chậm hơn gọi hàm trong RAM, khó đảm bảo giao dịch toàn vẹn (ACID) xuyên nhiều cơ sở dữ liệu, và phải tốn công vận hành thêm nhiều công cụ (Docker, Kubernetes, giám sát tập trung). Với dự án nhỏ, nhóm ít người thì <strong>Monolith</strong> đơn giản và hiệu quả hơn nhiều.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 4: "Khi triển khai, làm sao em biết một phiên bản mới chạy bị lỗi và xử lý quay lui (rollback) thế nào mà người dùng ít bị ảnh hưởng nhất?"</div>
+      <div><strong>Trả lời:</strong> Em dùng triển khai từng phần (<strong>Canary</strong> hoặc <strong>Rolling Update</strong>): chỉ cho khoảng 10% người dùng vào bản mới trước, theo dõi tỷ lệ lỗi và độ trễ; nếu ổn mới tăng dần lên 100%, còn nếu lỗi thì điều hướng lại toàn bộ traffic về bản cũ ngay lập tức.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 5: "Nếu chỉ triển khai Microservices trên một máy duy nhất bằng Docker Compose thì đã gọi là chịu lỗi tốt (High Availability) chưa?"</div>
+      <div><strong>Trả lời:</strong> Chưa ạ, vì máy đó vẫn là <strong>điểm lỗi duy nhất (Single Point of Failure)</strong> — nếu máy sập là cả 4 service sập theo. Docker Compose hợp để phát triển/kiểm thử; muốn chịu lỗi thật thì phải triển khai trên cụm nhiều máy (cluster như Kubernetes) và chạy ít nhất 2 bản sao (replica) cho mỗi service.</div>
+    </div>
+
+    <h2>6. Checklist bản in bắt buộc (Đánh dấu góc phải: <code>Q01</code>)</h2>
+    <ul>
+      <li>[ ] Ảnh giao diện hệ thống đang chạy (Online Boutique <code>:8080</code> hoặc dashboard <code>order-service</code>).</li>
+      <li>[ ] Bản in câu lệnh &amp; kết quả kiểm tra đặc tính chất lượng (lệnh <code>k6 run</code> + output <code>real-k6-output.txt</code>).</li>
+      <li>[ ] Bản in câu lệnh triển khai (<code>docker compose up -d</code>, <code>kubectl apply</code>, <code>kubectl get pods,svc,hpa</code>).</li>
+    </ul>
+
+    <h2>7. Tham chiếu mã nguồn thật trong dự án</h2>
+    <ul class="ref-list">
+      <li><a href="../03-microservices-k8s-mesh/docker/docker-compose.yml">03-microservices-k8s-mesh/docker/docker-compose.yml</a></li>
+      <li><a href="../03-microservices-k8s-mesh/docker/Dockerfile.multistage">03-microservices-k8s-mesh/docker/Dockerfile.multistage</a></li>
+      <li><a href="../03-microservices-k8s-mesh/k8s/order-deployment.yaml">03-microservices-k8s-mesh/k8s/order-deployment.yaml</a></li>
+      <li><a href="../03-microservices-k8s-mesh/istio/circuit-breaking.yaml">03-microservices-k8s-mesh/istio/circuit-breaking.yaml</a></li>
+      <li><a href="../01-quality-attributes/scalability-test/results/real-k6-output.txt">01-quality-attributes/scalability-test/results/real-k6-output.txt</a></li>
+      <li><a href="../01-quality-attributes/scalability-test/results/real-k6-stress-output.txt">01-quality-attributes/scalability-test/results/real-k6-stress-output.txt</a></li>
+      <li><a href="../document/theory/01-microservices-cau-01-05.md">document/theory/01-microservices-cau-01-05.md</a></li>
+    </ul>
+  </main>
+</body>
+</html>

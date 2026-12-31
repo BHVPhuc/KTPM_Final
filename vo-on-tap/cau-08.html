@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Câu 8 — JAMstack: Đặc tính chất lượng, Kiểm tra &amp; Logical View</title>
+  <link rel="stylesheet" href="notebook.css" />
+</head>
+<body>
+  <main class="notebook-page">
+    <div class="top-nav">
+      <a href="index.html">&larr; Về Mục lục Vở</a>
+      <span class="badge">Mã bản in: Q08</span>
+      <span>Chủ đề: JAMstack</span>
+    </div>
+
+    <h1>Câu 8: JAMstack — Đặc tính chất lượng, Cách kiểm tra &amp; Logical View</h1>
+
+    <div class="question-box">
+      <strong>Đề bài gốc:</strong><br />
+      Liệt kê các đặc tính chất lượng mong muốn đạt được với kiến trúc JAMstack trong bài thực hành.
+      Giải thích phương pháp kiểm tra các đặc tính chất lượng này.
+      Vẽ sơ đồ góc nhìn logic và ghi chú trên sơ đồ các công cụ có thể sử dụng để cài đặt từng thành phần của kiến trúc JAMstack trong bài thực hành.<br />
+      <em>(Nộp kèm bản in: giao diện hệ thống, và bản in cây thư mục mã nguồn hệ thống.)</em>
+    </div>
+
+    <div class="tip-box">
+      <strong>Hiểu JAMstack trong 1 câu (cho người mới):</strong>
+      <strong>JAMstack</strong> = <strong>J</strong>avaScript (xử lý tương tác ở trình duyệt) + <strong>A</strong>PIs (gọi backend khi cần dữ liệu động) + <strong>M</strong>arkup (trang HTML/CSS tĩnh được <strong>dựng sẵn từ lúc build</strong> rồi đặt lên mạng phân phối gần người dùng nhất — Edge CDN).<br />
+      <em>Ví dụ đời thường:</em> Giống như <strong>in sẵn 1.000 tờ thực đơn</strong> (SSG/JAMstack) đưa ngay cho khách trong 1 giây, thay vì khách vào mới ngồi <strong>lục bếp viết tay lại từng tờ</strong> (SSR truyền thống).
+    </div>
+
+    <h2>1. Các đặc tính chất lượng mong muốn đạt được (kèm Trade-offs)</h2>
+    <ul>
+      <li><strong>Performance (Tốc độ phản hồi cực nhanh):</strong> File HTML đã được tạo sẵn từ lúc build và đặt trên RAM của Edge CDN gần người dùng &rarr; thời gian phản hồi byte đầu tiên (<strong>TTFB</strong>) cực thấp (chỉ khoảng <strong>&lt; 30–50ms</strong>, nhanh hơn nhiều so với SSR phải query DB mỗi lượt truy cập).</li>
+      <li><strong>Scalability (Chịu tải tăng đột biến rất tốt):</strong> Khi có hàng nghìn người cùng mở trang, Edge CDN trả thẳng file tĩnh mà không chạm tới server gốc hay database &rarr; khó bị sập do quá tải đọc.</li>
+      <li><strong>Security (Bề mặt tấn công nhỏ):</strong> Với các trang tĩnh, không có server runtime hay kết nối DB trực tiếp tại tầng render HTML &rarr; giảm mạnh nguy cơ SQL Injection / RCE trực tiếp trên giao diện.</li>
+      <li><strong>Cost &amp; Reliability / Maintainability:</strong> Hosting tệp tĩnh rất rẻ (Vercel, Netlify, Cloudflare, S3), dễ quản lý bằng Git và rollback tức thì về bản build cũ nếu có lỗi.</li>
+    </ul>
+
+    <div class="note-box">
+      <strong>Đánh đổi (Trade-offs):</strong>
+      (1) Không hợp cho trang dữ liệu biến động từng giây mà cần SEO server-rendered tức thì;
+      (2) <strong>Thời gian build (Build time)</strong> sẽ rất lâu nếu trang có hàng trăm nghìn bài viết (phải khắc phục bằng ISR / Incremental Static Regeneration);
+      (3) Các chức năng động (đăng nhập, giỏ hàng, bình luận) bắt buộc phải tách ra gọi Headless API bên ngoài (dễ vướng CORS, OAuth PKCE ở trình duyệt).
+    </div>
+
+    <h2>2. Phương pháp kiểm tra các đặc tính chất lượng</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Đặc tính</th>
+          <th>Công cụ &amp; cách kiểm tra thực tế</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Performance / TTFB</strong></td>
+          <td>Dùng lệnh <code>curl -o /dev/null -s -w "TTFB: %{time_starttransfer}s\n" &lt;URL&gt;</code> để đo và so sánh giữa trang tĩnh SSG với trang SSR; kết hợp đo <strong>Chrome Lighthouse</strong> (FCP, LCP, Performance score).</td>
+        </tr>
+        <tr>
+          <td><strong>Scalability</strong></td>
+          <td>Dùng <code>k6</code> bắn tải đồng thời (100–500 người dùng ảo) vào các trang tĩnh &rarr; kiểm tra tốc độ trả trang ổn định, RPS cao, tỷ lệ lỗi 0%.</td>
+        </tr>
+        <tr>
+          <td><strong>Kiểm chứng Pre-rendering (SSG thật)</strong></td>
+          <td>Sau khi chạy <code>npm run build</code>, mở thư mục kết quả (<code>out/</code> hoặc <code>.next/server/app/</code>) thấy có sẵn file <code>.html</code> chứa đủ nội dung bài viết. Mẹo kiểm chứng: <strong>tắt JavaScript trong trình duyệt</strong> vẫn đọc được toàn bộ bài!</td>
+        </tr>
+        <tr>
+          <td><strong>Security</strong></td>
+          <td>Mở <code>view-source</code> xác nhận không lộ khóa bí mật (như <code>JWT_SECRET</code>, secret key chỉ nằm ở Backend). Với phần đăng nhập ở <code>ScriptHammer</code>, kiểm tra luồng OAuth dùng <strong>PKCE</strong> an toàn thay vì lộ client secret ở trình duyệt.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Sơ đồ Logical View (Tách bạch rõ 2 giai đoạn: Build-time &amp; Runtime)</h2>
+    <p>Trong dự án có 2 ví dụ thật bổ trợ nhau: <strong><code>blog-starter</code></strong> (tạo blog tĩnh từ file Markdown) và <strong><code>ScriptHammer</code></strong> (giao diện tĩnh kết nối Headless Backend <strong>Supabase</strong> để đăng nhập Google OAuth PKCE).</p>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 820 360" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+        <defs>
+          <marker id="arrJam" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b" />
+          </marker>
+        </defs>
+
+        <!-- Build-time box -->
+        <rect x="16" y="16" width="788" height="128" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2" stroke-dasharray="6,4" />
+        <text x="32" y="38" font-size="12.5" font-weight="bold" fill="#166534">GIAI ĐOẠN 1: BUILD-TIME (Chạy 1 lần khi đẩy code — Pre-rendering / SSG)</text>
+
+        <rect x="36" y="54" width="150" height="68" rx="6" fill="#ffffff" stroke="#15803d" stroke-width="1.6" />
+        <text x="111" y="80" text-anchor="middle" font-size="11.5" font-weight="bold">Nguồn nội dung</text>
+        <text x="111" y="98" text-anchor="middle" font-size="10.2" fill="#374151">_posts/*.md</text>
+        <text x="111" y="112" text-anchor="middle" font-size="10" fill="#64748b">(Markdown + Frontmatter)</text>
+
+        <rect x="230" y="54" width="160" height="68" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.6" />
+        <text x="310" y="80" text-anchor="middle" font-size="11.5" font-weight="bold">Đọc &amp; Biên dịch</text>
+        <text x="310" y="98" text-anchor="middle" font-size="10.2" fill="#166534">gray-matter + remark</text>
+        <text x="310" y="112" text-anchor="middle" font-size="10" fill="#166534">(Markdown &rarr; HTML)</text>
+
+        <rect x="434" y="54" width="160" height="68" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.6" />
+        <text x="514" y="80" text-anchor="middle" font-size="11.5" font-weight="bold">Trình dựng giao diện</text>
+        <text x="514" y="98" text-anchor="middle" font-size="10.2" fill="#166534">Next.js Build (TSX)</text>
+        <text x="514" y="112" text-anchor="middle" font-size="10" fill="#166534">(output: 'export')</text>
+
+        <rect x="638" y="54" width="146" height="68" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" />
+        <text x="711" y="80" text-anchor="middle" font-size="11.5" font-weight="bold">Markup Tĩnh</text>
+        <text x="711" y="98" text-anchor="middle" font-size="10.2" fill="#92400e">HTML / CSS / JS</text>
+        <text x="711" y="112" text-anchor="middle" font-size="10" fill="#92400e">(thư mục out/)</text>
+
+        <line x1="186" y1="88" x2="228" y2="88" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrJam)" />
+        <line x1="390" y1="88" x2="432" y2="88" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrJam)" />
+        <line x1="594" y1="88" x2="636" y2="88" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arrJam)" />
+
+        <!-- Deploy arrow down -->
+        <line x1="711" y1="122" x2="711" y2="196" stroke="#d97706" stroke-width="2" marker-end="url(#arrJam)" />
+        <text x="752" y="166" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#b45309">Deploy</text>
+
+        <!-- Runtime box -->
+        <rect x="16" y="176" width="788" height="168" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2" stroke-dasharray="6,4" />
+        <text x="32" y="198" font-size="12.5" font-weight="bold" fill="#1e40af">GIAI ĐOẠN 2: RUNTIME (Khi người dùng truy cập trang web)</text>
+
+        <!-- User -->
+        <rect x="36" y="226" width="146" height="82" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="2" />
+        <text x="109" y="256" text-anchor="middle" font-size="12" font-weight="bold">Người dùng</text>
+        <text x="109" y="274" text-anchor="middle" font-size="10.5" fill="#374151">Web Browser</text>
+        <text x="109" y="292" text-anchor="middle" font-size="10" fill="#92400e">(JS Hydration)</text>
+
+        <!-- Edge CDN -->
+        <rect x="638" y="200" width="146" height="62" rx="8" fill="#e0e7ff" stroke="#4338ca" stroke-width="2" />
+        <text x="711" y="227" text-anchor="middle" font-size="12" font-weight="bold">Edge CDN</text>
+        <text x="711" y="245" text-anchor="middle" font-size="10.2" fill="#312e81">Cloudflare / Vercel</text>
+
+        <!-- Headless Backend API -->
+        <rect x="310" y="264" width="240" height="64" rx="8" fill="#fae8ff" stroke="#a21caf" stroke-width="1.8" />
+        <text x="430" y="290" text-anchor="middle" font-size="12" font-weight="bold" fill="#701a75">Headless APIs (Backend)</text>
+        <text x="430" y="308" text-anchor="middle" font-size="10.2" fill="#701a75">Supabase (Kong + GoTrue + PostgREST)</text>
+
+        <!-- Postgres -->
+        <rect x="638" y="274" width="146" height="50" rx="6" fill="#f1f5f9" stroke="#475569" stroke-width="1.6" />
+        <text x="711" y="296" text-anchor="middle" font-size="11.5" font-weight="bold">PostgreSQL</text>
+        <text x="711" y="312" text-anchor="middle" font-size="10" fill="#475569">Dữ liệu động (User, Cart)</text>
+
+        <!-- Arrows Runtime -->
+        <line x1="182" y1="240" x2="636" y2="231" stroke="#1e40af" stroke-width="1.8" marker-end="url(#arrJam)" marker-start="url(#arrJam)" />
+        <text x="405" y="224" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e40af">1. GET HTML/CSS/JS tĩnh (TTFB &lt; 50ms)</text>
+
+        <line x1="182" y1="286" x2="308" y2="296" stroke="#a21caf" stroke-width="1.8" marker-end="url(#arrJam)" marker-start="url(#arrJam)" />
+        <text x="245" y="313" text-anchor="middle" font-size="10" font-weight="bold" fill="#701a75">2. API JSON / OAuth PKCE</text>
+
+        <line x1="550" y1="299" x2="636" y2="299" stroke="#475569" stroke-width="1.6" marker-end="url(#arrJam)" />
+      </svg>
+      <div class="diagram-caption">Hình 8.1: Sơ đồ Logical View của kiến trúc JAMstack (tách rõ Build-time và Runtime)</div>
+    </div>
+
+    <h2>4. Giải thích 3 khái niệm dễ rối nhất</h2>
+    <ul>
+      <li><strong>SSG (Static Site Generation) khác SSR (Server-Side Rendering) ở đâu?</strong> SSG tạo sẵn file HTML <strong>từ lúc build</strong> (1 lần dùng cho 1 triệu người). SSR mỗi lần có người truy cập là server phải chạy lại code + hỏi DB để lắp ghép HTML mới (chậm hơn nhưng luôn tươi mới).</li>
+      <li><strong>Client-side Hydration là gì?</strong> Trình duyệt tải file HTML tĩnh về trước để người dùng đọc chữ ngay tức thì; sau đó JavaScript mới "thổi hồn" (gắn sự kiện click nút, đăng nhập, gọi API động) vào trang đó.</li>
+      <li><strong>Trang tĩnh thì làm sao đăng nhập được?</strong> Nhờ <strong>Headless API</strong>! Trình duyệt tự gọi API bên ngoài (như Supabase GoTrue dùng luồng <strong>OAuth PKCE</strong>) để lấy JWT lưu trên máy khách, rồi dùng JWT đó gọi API lấy dữ liệu riêng của người dùng.</li>
+    </ul>
+
+    <h2>5. Câu hỏi vặn mở rộng của Giảng viên (Kiến thức &amp; Tình huống vấn đáp)</h2>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 1: "Nếu tác giả sửa một lỗi chính tả trong bài viết blog, trên kiến trúc JAMstack làm sao cập nhật cho người dùng thấy?"</div>
+      <div><strong>Trả lời:</strong> Với SSG thuần, phải kích hoạt <strong>rebuild &amp; deploy lại</strong> (thường tự động qua Git push hoặc webhook từ CMS). Nếu trang có quá nhiều bài viết, người ta dùng <strong>ISR (Incremental Static Regeneration)</strong> hoặc <em>On-demand Revalidation</em> để chỉ dựng lại đúng trang vừa sửa thay vì build lại cả web.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 2: "Với trang thương mại điện tử có 100.000 sản phẩm đổi giá liên tục từng phút thì có nên dùng JAMstack/SSG thuần không?"</div>
+      <div><strong>Trả lời:</strong> Không nên dùng SSG thuần vì build 100.000 trang quá lâu và giá bị cũ ngay sau khi build. Nên kết hợp <strong>hybrid</strong>: phần khung/giới thiệu/chính sách dùng SSG cho nhanh; còn giá bán &amp; tồn kho thì gọi <strong>API động</strong> phía trình duyệt hoặc dùng SSR/ISR.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 3: "JAMstack không có server backend riêng thì khi người dùng đăng nhập Google, khóa bí mật (Client Secret) cất ở đâu cho an toàn?"</div>
+      <div><strong>Trả lời:</strong> Tuyệt đối <strong>không để Client Secret trong code frontend</strong> vì ai mở F12 cũng xem được. Ta dùng dịch vụ Auth Backend (như Supabase GoTrue) giữ secret ở phía server, và phía trình duyệt chạy chuẩn <strong>OAuth 2.0 + PKCE</strong> (sinh mã ngẫu nhiên tạm thời <code>code_verifier</code> mỗi lần đăng nhập).</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 4: "Làm sao chứng minh với Thầy rằng trang blog của em thực sự là SSG chứ không phải SPA (Single Page App)?"</div>
+      <div><strong>Trả lời:</strong> Có 2 cách trực quan: (1) Xem <code>view-source</code> hoặc tắt JavaScript trên trình duyệt — <strong>SSG</strong> vẫn hiện đầy đủ tiêu đề và nội dung bài viết trong HTML gốc, còn <strong>SPA</strong> chỉ hiện một thẻ <code>&lt;div id="root"&gt;&lt;/div&gt;</code> trống rỗng; (2) Mở thư mục build ra sẽ thấy từng file <code>.html</code> riêng cho từng bài viết.</div>
+    </div>
+
+    <div class="qa-card">
+      <div class="qa-q">Hỏi vặn 5: "Nếu dịch vụ Edge CDN của em đang phục vụ rất nhanh, nhưng API lấy bình luận bị chậm thì có làm trang bài viết bị trắng xóa không?"</div>
+      <div><strong>Trả lời:</strong> Không ạ! Vì nội dung chính của bài viết đã nằm sẵn trong file HTML tĩnh trên CDN nên người đọc vẫn xem bài bình thường tức thì; chỉ riêng khung bình luận phía dưới hiện trạng thái <em>đang tải</em> chờ API trả về (Graceful Degradation).</div>
+    </div>
+
+    <h2>6. Checklist bản in bắt buộc (Đánh dấu góc phải: <code>Q08</code>)</h2>
+    <ul>
+      <li>[ ] Ảnh giao diện hệ thống (<code>blog-starter</code> hoặc <code>ScriptHammer</code>).</li>
+      <li>[ ] Bản in cây thư mục mã nguồn hệ thống (<code>04-micro-frontends-jamstack/jamstack/</code>).</li>
+    </ul>
+
+    <h2>7. Tham chiếu trong dự án</h2>
+    <ul class="ref-list">
+      <li><a href="../document/theory/03-jamstack-cau-08.md">document/theory/03-jamstack-cau-08.md</a></li>
+      <li><a href="../04-micro-frontends-jamstack/jamstack/01-BLOG_STARTER_SSG_EXPLAINED.md">04-micro-frontends-jamstack/jamstack/01-BLOG_STARTER_SSG_EXPLAINED.md</a></li>
+      <li><a href="../04-micro-frontends-jamstack/jamstack/02-SCRIPTHAMMER_OAUTH_AND_AUTH_PROCESS_VIEW.md">04-micro-frontends-jamstack/jamstack/02-SCRIPTHAMMER_OAUTH_AND_AUTH_PROCESS_VIEW.md</a></li>
+    </ul>
+  </main>
+</body>
+</html>
